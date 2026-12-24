@@ -1,0 +1,230 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Лилии для тебя</title>
+<meta name="claude:search" content="Анимированная открытка: букет розовых лилий из разноцветных цифр распускается в темноте, вокруг дым и звёздочки, внизу печатается код. Нажмите на цветы, чтобы они расцвели заново.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* один тёмный вид: цветы сверху, код снизу */
+:root{--bg:#060407;--ink:#d9d3de;--dim:#5d5566;--key:#ff7aa8;--num:#f2b774;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:12px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+main{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+#art{flex:1 1 62%;min-height:0;width:100%;display:block;cursor:pointer;touch-action:manipulation}
+section{flex:0 0 34%;min-height:0;display:flex;flex-direction:column;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:15px;font-weight:400;margin:0 0 8px}
+pre{flex:1;min-height:0;margin:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font:inherit;font-size:11px}
+code{font:inherit;white-space:pre-wrap;word-break:break-word}
+.k{color:var(--key)}.n{color:var(--num)}
+.cur{display:inline-block;width:6px;height:13px;background:var(--ink);vertical-align:-2px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap">
+<main>
+  <canvas id="art" role="img" aria-label="Букет розовых лилий из разноцветных цифр. Нажмите, чтобы расцвели заново."></canvas>
+  <section>
+    <h1>для тебя ♡</h1>
+    <pre aria-hidden="true"><code id="code"></code></pre>
+  </section>
+</main>
+<script>
+const W = 360, H = 430, CELL = 3.6, TAU = Math.PI * 2;
+const COLS = Math.round(W / CELL), ROWS = Math.round(H / CELL);
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+function petal(g, x, y, angle, len, wide, bend, flat, back) {
+  g.save();
+  g.translate(x, y); g.scale(1, flat); g.rotate(angle);
+  const fill = g.createLinearGradient(0, 0, len, 0);
+  fill.addColorStop(0, '#fff4f6');
+  fill.addColorStop(0.32, back ? '#c9457f' : '#f27bab');
+  fill.addColorStop(1, back ? '#7d2456' : '#c93d7c');
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(len * .28, -len * wide * 1.45, len * .75, -len * wide, len, len * bend);
+  g.bezierCurveTo(len * .72, len * wide * 1.15, len * .3, len * wide * 1.4, 0, 0);
+  g.fillStyle = fill; g.fill();
+  g.lineWidth = 3.4; g.strokeStyle = back ? '#e59ac4' : '#ffe3f1'; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,226,236,.75)';
+  for (const v of [-.45, 0, .45]) {
+    g.beginPath(); g.moveTo(4, 0);
+    g.quadraticCurveTo(len * .5, len * wide * v, len * .82, len * (bend * .7 + wide * v * .4));
+    g.stroke();
+  }
+  g.fillStyle = '#8e1f55';
+  for (let i = 0; i < 7; i++) {
+    g.fillRect(len * (.28 + i % 4 * .07), len * wide * ((i * 37 % 11) / 11 - .5), 3, 3);
+  }
+  g.restore();
+}
+
+function lily(g, x, y, size, tilt, flat, bloom, t) {
+  const fan = .2 + .8 * bloom;
+  for (let ring = 0; ring < 2; ring++) {
+    for (let i = 0; i < 3; i++) {
+      let a = tilt + i * TAU / 3 + ring * TAU / 6;
+      a = Math.atan2(Math.sin(a), Math.cos(a)) * fan - Math.PI / 2;
+      const len = size * (.3 + .7 * bloom) * (ring ? 1 : .92) * (1 + .02 * Math.sin(t * 2 + i));
+      petal(g, x, y, a, len, ring ? .29 : .23, i % 2 ? .12 : -.1, flat, !ring);
+    }
+  }
+  if (bloom < .4) return;
+  const grow = (bloom - .4) / .6;
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + tilt + (i - 2.5) * .35;
+    const r = size * (.5 + .08 * (i % 3)) * grow;
+    const ex = x + Math.cos(a) * r + 2 * Math.sin(t * 2 + i), ey = y + Math.sin(a) * r * flat;
+    g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a - .35) * r * .6, y + Math.sin(a - .35) * r * .6, ex, ey);
+    g.lineWidth = 3; g.strokeStyle = '#e6f5c4'; g.stroke();
+    g.fillStyle = '#ffb347';
+    g.beginPath(); g.ellipse(ex, ey, 5.5, 3.8, a, 0, TAU); g.fill();
+  }
+}
+
+function stem(g, ax, ay, bx, by, cx, cy, grow, width, color) {
+  if (grow <= 0) return;
+  g.beginPath(); g.moveTo(ax, ay);
+  for (let s = 0; s <= grow; s += .04) {
+    const q = 1 - s;
+    g.lineTo(q*q*ax + 2*q*s*bx + s*s*cx, q*q*ay + 2*q*s*by + s*s*cy);
+  }
+  g.lineWidth = width; g.strokeStyle = color; g.lineCap = 'round'; g.stroke();
+}
+
+function bouquet(g, t) {
+  const sway = Math.sin(t * 1.2) * 5;
+  const rx = 182, ry = 445;
+  for (const [x, y, bx, by, d] of [[62,300,150,300,.2],[312,292,215,310,.5],
+       [34,392,120,345,.8],[334,398,250,350,1],[140,225,150,330,1.2]]) {
+    const k = smooth(d, d + 2, t);
+    stem(g, rx, ry, bx, by, x + sway, y, k, 13, '#3f8f63');
+    stem(g, rx, ry, bx, by, x + sway, y, k, 3.5, '#bfe39a');
+  }
+  const heads = [[232,100,215,260],[112,170,140,330],[234,262,225,340],[108,70,165,240],[310,188,240,330]];
+  heads.forEach(([x, y, bx, by], i) => {
+    const k = smooth(i * .25, i * .25 + 1.8, t);
+    stem(g, rx, ry, bx, by, x + sway, y, k, 8, '#5fa56b');
+    stem(g, rx, ry, bx, by, x + sway, y, k, 2.6, '#d3eda8');
+  });
+  for (const [x, y, a, len, d] of [[96,108,-1.9,68,1.6],[296,218,-1.1,62,2.2]]) {
+    const k = smooth(d, d + 1.8, t);
+    if (k > 0) for (const off of [-.18, .18, 0]) petal(g, x + sway, y, a + off * k, len * k, .2, -off * .7, 1, off !== 0);
+  }
+  lily(g, 232 + sway, 100, 82, .35, .85, smooth(1.8, 4.6, t), t);
+  if (t > 2.2) lily(g, 112 + sway, 170, 98, -.3, .8, smooth(2.4, 5.4, t), t);
+  if (t > 2.9) lily(g, 234 + sway, 262, 86, .8, .74, smooth(3.1, 6.1, t), t);
+}
+
+/* ---------- цифры ---------- */
+const art = document.getElementById('art'), ctx = art.getContext('2d');
+const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const src = make(COLS, ROWS), sg = src.getContext('2d', { willReadFrequently: true });
+const haze = make(COLS >> 1, ROWS >> 1), hg = haze.getContext('2d');
+let cw = 0, ch = 0, ox = 0, oy = 0, scale = 1, atlas = new Map();
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  art.width = art.clientWidth * dpr; art.height = art.clientHeight * dpr;
+  scale = Math.min(art.width / W, art.height / H);
+  cw = ch = CELL * scale;
+  ox = (art.width - W * scale) / 2; oy = art.height - H * scale;
+  atlas = new Map();
+}
+
+function glyph(r, gr, b, d) {
+  const key = ((r >> 4) << 12 | (gr >> 4) << 8 | (b >> 4) << 4) | d;
+  let c = atlas.get(key);
+  if (!c) {
+    c = make(Math.ceil(cw) + 1, Math.ceil(ch) + 1);
+    const g = c.getContext('2d');
+    g.font = `700 ${ch * 1.3}px ui-monospace, Menlo, Consolas, monospace`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = `rgb(${r | 15},${gr | 15},${b | 15})`;
+    g.fillText(d, c.width / 2, c.height / 2 + ch * .05);
+    atlas.set(key, c);
+  }
+  return c;
+}
+
+const hash = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+const stars = Array.from({ length: 30 }, (_, i) =>
+  [hash(i + 1) * W, hash(i + 50) * H * .85, 3 + hash(i + 99) * 7, hash(i + 7) * TAU, 1.5 + hash(i + 13) * 3]);
+
+function draw(t) {
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, COLS, ROWS);
+  sg.setTransform(COLS / W, 0, 0, ROWS / H, 0, 0);
+  bouquet(sg, t);
+  const px = sg.getImageData(0, 0, COLS, ROWS).data;
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#060407'; ctx.fillRect(0, 0, art.width, art.height);
+  const appear = smooth(.5, 3.5, t), tick = Math.floor(t * 6);
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const i = y * COLS + x, a = px[i * 4 + 3] / 255;
+      let r, g, b;
+      if (a > .25) {
+        const shine = .9 + .35 * hash(i + Math.floor(t * 3 + hash(i) * 3));
+        r = Math.min(255, px[i*4] * shine); g = Math.min(255, px[i*4+1] * shine); b = Math.min(255, px[i*4+2] * shine);
+      } else {
+        const wave = Math.sin(x * .09 + 2.4 * Math.sin(y * .055 - t * .7) + t * .5) +
+                     Math.sin(y * .11 + 2 * Math.sin(x * .07 + t * .4));
+        const near = 1 - smooth(.55, 1.05, Math.hypot(x / COLS - .5, y / ROWS - .45) * 1.7);
+        const s = smooth(.55, 1.9, wave) * near * appear;
+        if (s < .1) continue;
+        r = 165 * s; g = 68 * s; b = 122 * s;
+      }
+      const d = Math.floor(hash(i + Math.floor(tick * hash(i + 3))) * 10);
+      ctx.drawImage(glyph(r, g, b, d), ox + x * cw, oy + y * ch);
+    }
+  }
+  // свечение
+  hg.clearRect(0, 0, haze.width, haze.height);
+  hg.drawImage(src, 0, 0, haze.width, haze.height);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = .34;
+  ctx.drawImage(haze, ox, oy, W * scale, H * scale);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#fff0f8'; ctx.lineWidth = 1.3 * scale; ctx.lineCap = 'round';
+  for (const [x, y, r, p, v] of stars) {
+    const k = Math.pow(Math.max(0, Math.sin(t * v + p)), 3) * smooth(1.5, 4, t);
+    if (k < .05) continue;
+    const X = ox + x * scale, Y = oy + y * scale, L = r * k * scale;
+    ctx.globalAlpha = k;
+    ctx.beginPath(); ctx.moveTo(X - L, Y); ctx.lineTo(X + L, Y); ctx.moveTo(X, Y - L); ctx.lineTo(X, Y + L); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- печатающийся код ---------- */
+const listing = [petal, lily, stem, bouquet].map(String).join('\n\n');
+const codeEl = document.getElementById('code');
+let shown = -1;
+function type(t) {
+  const n = Math.floor(120 + t * 110) % listing.length;
+  if (n === shown) return;
+  shown = n;
+  const part = listing.slice(Math.max(0, n - 1400), n)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/\b(function|const|let|for|if|return|of)\b|\b(\d*\.?\d+)\b/g,
+      (m, k) => `<span class="${k ? 'k' : 'n'}">${m}</span>`);
+  codeEl.innerHTML = part + '<span class="cur"></span>';
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let start = performance.now(), last = 0;
+art.addEventListener('click', () => { start = performance.now(); });
+new ResizeObserver(() => { resize(); if (still) draw(9); }).observe(art);
+function loop(now) {
+  if (now - last > 40) {
+    last = now;
+    const t = Math.max(0, (now - start) / 1000);
+    draw(t); type(t);
+  }
+  requestAnimationFrame(loop);
+}
+resize();
+if (still) { draw(9); type(9); } else requestAnimationFrame(loop);
+</script>
+
+</body></html>
